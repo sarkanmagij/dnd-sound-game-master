@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+@theme {
+  --color-cream: #F5E6D3;
+  --color-card: #EDD9B8;
+  --color-card-active: #E0C99B;
+  --color-accent: #9B7653;
+  --color-accent-dark: #7a5c3e;
+  --color-brown: #5C3D1E;
+  --color-brown-light: #8B6347;
+  --color-icon-bg: #E8C99A;
+  --color-dark-btn: #4A2D0F;
+  --color-muted: #a07850;
+
+  --font-sans: 'Georgia', serif;
+}
+
+:root {
+  --background: #F5E6D3;
+  --foreground: #5C3D1E;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: Georgia, 'Times New Roman', serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Hide scrollbar but keep scroll */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Custom range input styling */
+input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 2px;
+  outline: none;
+  cursor: pointer;
+}
+
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #9B7653;
+  cursor: pointer;
+  border: 2px solid #F5E6D3;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+input[type='range']::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #9B7653;
+  cursor: pointer;
+  border: 2px solid #F5E6D3;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
