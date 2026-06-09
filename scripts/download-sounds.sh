@@ -32,9 +32,10 @@ freesound_download() {
   echo "  ↓ Freesound $id → $dest"
   local preview_url
   preview_url=$(curl -s "https://freesound.org/apiv2/sounds/$id/?token=$FREESOUND_KEY" \
-    | grep -o '"mp3":"[^"]*"' | head -1 | cut -d'"' -f4)
+    | python3 -c "import sys,json; d=json.load(sys.stdin); print(d.get('previews',{}).get('preview-hq-mp3',''))" 2>/dev/null)
   if [ -n "$preview_url" ]; then
     curl -sL "$preview_url" -o "$dest"
+    echo "  ✓ Downloaded $dest"
   else
     echo "  ✗ Could not fetch preview URL for $id"
   fi
@@ -95,14 +96,27 @@ echo ""
 echo "=== Downloading Kenney SFX Pack ==="
 # Kenney Impact Sounds (CC0) — https://kenney.nl/assets/impact-sounds
 KENNEY_DIR="/tmp/kenney-impact"
-if [ ! -d "$KENNEY_DIR" ]; then
+if [ ! -f "$KENNEY_DIR/done" ]; then
+  rm -rf "$KENNEY_DIR" /tmp/kenney-impact.zip
   echo "  ↓ Kenney Impact Sounds pack..."
-  curl -sL "https://kenney.nl/content/1-assets/3-impact-sounds/impact-sounds.zip" -o /tmp/kenney-impact.zip
+  curl -sL "https://kenney.nl/assets/impact-sounds" -o /tmp/kenney-page.html 2>/dev/null
+  KENNEY_URL=$(grep -o 'href="[^"]*\.zip"' /tmp/kenney-page.html | head -1 | cut -d'"' -f2)
+  if [ -n "$KENNEY_URL" ]; then
+    [ "${KENNEY_URL:0:4}" != "http" ] && KENNEY_URL="https://kenney.nl$KENNEY_URL"
+    curl -sL "$KENNEY_URL" -o /tmp/kenney-impact.zip
+  else
+    # Fallback: known direct URL pattern
+    curl -sL "https://kenney.nl/media/pages/assets/impact-sounds/1.0/impact-sounds.zip" -o /tmp/kenney-impact.zip 2>/dev/null || true
+  fi
   mkdir -p "$KENNEY_DIR"
   unzip -q /tmp/kenney-impact.zip -d "$KENNEY_DIR" 2>/dev/null || true
+  touch "$KENNEY_DIR/done"
 fi
 
-copy_kenney() {
+OGG_COUNT=$(find "$KENNEY_DIR" -name "*.ogg" 2>/dev/null | wc -l | tr -d ' ')
+echo "  Kenney OGG files found: $OGG_COUNT"
+
+convert_kenney() {
   local src="$1"
   local dest="$2"
   if [ -f "$dest" ]; then
@@ -112,26 +126,26 @@ copy_kenney() {
   local found
   found=$(find "$KENNEY_DIR" -name "$src" 2>/dev/null | head -1)
   if [ -n "$found" ]; then
-    cp "$found" "$dest"
-    echo "  ✓ Copied: $dest"
+    ffmpeg -hide_banner -loglevel error -i "$found" -c:a libmp3lame -b:a 128k -y "$dest"
+    echo "  ✓ Converted: $dest"
   else
     echo "  ✗ Not found in Kenney pack: $src"
   fi
 }
 
-copy_kenney "explosion1.ogg" "$ONESHOTS_DIR/explosion.mp3" 2>/dev/null || true
-copy_kenney "explosion2.ogg" "$ONESHOTS_DIR/boom.mp3" 2>/dev/null || true
-copy_kenney "impactGeneric_light_000.ogg" "$ONESHOTS_DIR/body-fall.mp3" 2>/dev/null || true
-copy_kenney "impactWater_medium_000.ogg" "$ONESHOTS_DIR/splash.mp3" 2>/dev/null || true
-copy_kenney "impactMetal_heavy_000.ogg" "$ONESHOTS_DIR/axe.mp3" 2>/dev/null || true
-copy_kenney "impactWood_heavy_000.ogg" "$ONESHOTS_DIR/club.mp3" 2>/dev/null || true
-copy_kenney "impactMetal_medium_000.ogg" "$ONESHOTS_DIR/dagger-throw.mp3" 2>/dev/null || true
-copy_kenney "impactMetal_heavy_004.ogg" "$ONESHOTS_DIR/hammer.mp3" 2>/dev/null || true
-copy_kenney "impactMetal_heavy_002.ogg" "$ONESHOTS_DIR/heavy-sword.mp3" 2>/dev/null || true
-copy_kenney "impactMetal_light_000.ogg" "$ONESHOTS_DIR/light-sword.mp3" 2>/dev/null || true
-copy_kenney "impactMetal_medium_004.ogg" "$ONESHOTS_DIR/metal-clash.mp3" 2>/dev/null || true
-copy_kenney "impactMetal_heavy_003.ogg" "$ONESHOTS_DIR/shield-bash.mp3" 2>/dev/null || true
-copy_kenney "impactMetal_medium_002.ogg" "$ONESHOTS_DIR/spear.mp3" 2>/dev/null || true
+convert_kenney "explosion1.ogg"           "$ONESHOTS_DIR/explosion.mp3"
+convert_kenney "explosion2.ogg"           "$ONESHOTS_DIR/boom.mp3"
+convert_kenney "impactGeneric_light_000.ogg" "$ONESHOTS_DIR/body-fall.mp3"
+convert_kenney "impactWater_medium_000.ogg"  "$ONESHOTS_DIR/splash.mp3"
+convert_kenney "impactMetal_heavy_000.ogg"   "$ONESHOTS_DIR/axe.mp3"
+convert_kenney "impactWood_heavy_000.ogg"    "$ONESHOTS_DIR/club.mp3"
+convert_kenney "impactMetal_medium_000.ogg"  "$ONESHOTS_DIR/dagger-throw.mp3"
+convert_kenney "impactMetal_heavy_004.ogg"   "$ONESHOTS_DIR/hammer.mp3"
+convert_kenney "impactMetal_heavy_002.ogg"   "$ONESHOTS_DIR/heavy-sword.mp3"
+convert_kenney "impactMetal_light_000.ogg"   "$ONESHOTS_DIR/light-sword.mp3"
+convert_kenney "impactMetal_medium_004.ogg"  "$ONESHOTS_DIR/metal-clash.mp3"
+convert_kenney "impactMetal_heavy_003.ogg"   "$ONESHOTS_DIR/shield-bash.mp3"
+convert_kenney "impactMetal_medium_002.ogg"  "$ONESHOTS_DIR/spear.mp3"
 
 echo ""
 echo "=== Music Tracks (Kevin MacLeod — CC BY 4.0) ==="
